@@ -30,4 +30,9 @@ public class ChatController {
     public InterviewQuestionsResponse generateQuestions(@Valid @RequestBody ChatRequest chatRequest){
         return chatService.generateQuestions(chatRequest.getMessage());
     }
+
+    @PostMapping("/ai/calculate")
+    public String calculate(@Valid @RequestBody ChatRequest chatRequest){
+        return chatService.calculate(chatRequest.getMessage());
+    }
 }

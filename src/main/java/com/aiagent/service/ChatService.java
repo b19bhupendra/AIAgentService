@@ -1,6 +1,7 @@
 package com.aiagent.service;
 
 import com.aiagent.dto.InterviewQuestionsResponse;
+import com.aiagent.tools.CalculatorTools;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -16,10 +17,13 @@ public class ChatService {
 
     private final Validator validator;
 
+    private final CalculatorTools calculatorTools;
+
     //ChatClient.Builder — Spring AI automatically configures this using our Gemini dependency and properties.
-    public ChatService(ChatClient.Builder builder, Validator validator){
+    public ChatService(ChatClient.Builder builder, Validator validator, CalculatorTools calculatorTools){
         this.chatClient = builder.build();
         this.validator = validator;
+        this.calculatorTools = calculatorTools;
     }
 
     public String chat(String message){
@@ -81,7 +85,24 @@ public class ChatService {
             //Means that if the generated response violates our validation rules, we stop normal processing and throw an exception.
             throw new ConstraintViolationException(violations);
         }
-
         return interviewQuestionsResponse;
+    }
+
+    //.tools() makes the tool available; it does not guarantee Gemini will call it. The model decides based on the user's request and tool descriptions.
+    public String calculate(String message){
+        return chatClient.prompt()
+                .system("""
+                    You are a helpful mathematical assistant.
+
+                    Use the available calculator tools to perform
+                    mathematical calculations.
+
+                    Do not calculate results yourself when a tool
+                    is available. Use the appropriate tool.
+                    """)
+                .user(message)
+                .tools(calculatorTools) //"Make the tools defined in this CalculatorTools object available for this particular LLM request."
+                .call()
+                .content();
     }
 }
